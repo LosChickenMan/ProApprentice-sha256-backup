@@ -835,3 +835,81 @@ main { width: 100%; }
     .btn::after { display: none; }
     .reveal-ready [data-reveal] { opacity: 1; transform: none; filter: none; transition: none; }
 }
+
+/* =================================
+   ACCESSIBILITY - TEXT TO SPEECH
+================================= */
+
+.tts-widget {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 9999;
+  
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  
+    max-width: calc(100vw - 40px);
+    padding: 12px;
+  
+    background: #15121b;
+    border: 1px solid #A100FF;
+    border-radius: 14px;
+  
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.4);
+  }
+  
+  .tts-widget button {
+    padding: 10px 14px;
+    border: 1px solid #A100FF;
+    border-radius: 8px;
+  
+    background: #460073;
+    color: white;
+  
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  
+  .tts-widget button:hover:not(:disabled) {
+    background: #7500C0;
+  }
+  
+  .tts-widget button:focus-visible {
+    outline: 3px solid #DCAFFF;
+    outline-offset: 3px;
+  }
+  
+  .tts-widget button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  
+  .tts-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  
+  @media (max-width: 480px) {
+    .tts-widget {
+      right: 10px;
+      bottom: 10px;
+      left: 10px;
+      justify-content: center;
+    }
+  
+    .tts-widget button {
+      padding: 9px 11px;
+      font-size: 13px;
+    }
+  }
