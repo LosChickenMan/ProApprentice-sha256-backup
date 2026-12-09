@@ -996,3 +996,211 @@ document.querySelectorAll(".team-photo img").forEach((image) => {
   applyOpportunityFilters();
 })();
 
+/* =================================
+   ACCESSIBILITY - TEXT TO SPEECH
+================================= */
+
+(() => {
+    const startButton = document.getElementById("tts-start");
+    const pauseButton = document.getElementById("tts-pause");
+    const resumeButton = document.getElementById("tts-resume");
+    const stopButton = document.getElementById("tts-stop");
+    const status = document.getElementById("tts-status");
+  
+    if (!startButton || !pauseButton || !resumeButton || !stopButton) {
+      return;
+    }
+  
+    if (!("speechSynthesis" in window) ||
+        !("SpeechSynthesisUtterance" in window)) {
+      status.textContent =
+        "Text to speech is not supported in this browser.";
+  
+      startButton.disabled = true;
+      return;
+    }
+  
+    const speech = window.speechSynthesis;
+  
+    let chunks = [];
+    let currentChunk = 0;
+    let session = 0;
+  
+    function updateControls(state) {
+      pauseButton.disabled = state !== "playing";
+      resumeButton.disabled = state !== "paused";
+      stopButton.disabled =
+        state !== "playing" && state !== "paused";
+    }
+  
+    function getPageText() {
+      const mainContent =
+        document.querySelector("main") ||
+        document.querySelector("#main-content") ||
+        document.body;
+  
+      const clone = mainContent.cloneNode(true);
+  
+      clone.querySelectorAll(
+        "script, style, nav, header, footer, aside, " +
+        "button, input, textarea, select, " +
+        "[aria-hidden='true'], [hidden], .tts-widget"
+      ).forEach(element => element.remove());
+  
+      // Replace images with their alternative text.
+      clone.querySelectorAll("img").forEach(image => {
+        const alt = image.getAttribute("alt");
+        image.replaceWith(
+          document.createTextNode(alt ? ` ${alt} ` : " ")
+        );
+      });
+  
+      const blockTags = new Set([
+        "ADDRESS", "ARTICLE", "BLOCKQUOTE", "BR",
+        "DIV", "FIGCAPTION", "FIGURE",
+        "H1", "H2", "H3", "H4", "H5", "H6",
+        "LI", "MAIN", "OL", "P", "SECTION",
+        "TABLE", "TR", "UL"
+      ]);
+  
+      function extractText(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return node.nodeValue;
+        }
+  
+        if (node.nodeType !== Node.ELEMENT_NODE &&
+            node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) {
+          return "";
+        }
+  
+        const tag = node.tagName;
+  
+        if (tag === "BR") {
+          return "\n";
+        }
+  
+        const content = Array.from(node.childNodes)
+          .map(extractText)
+          .join("");
+  
+        return blockTags.has(tag)
+          ? `\n${content}\n`
+          : content;
+      }
+  
+      return extractText(clone)
+        .replace(/[ \t]+/g, " ")
+        .replace(/ *\n */g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
+  
+    function splitText(text, maxLength = 1400) {
+      const result = [];
+  
+      while (text.length > maxLength) {
+        let splitAt = text.lastIndexOf("\n", maxLength);
+  
+        if (splitAt < maxLength / 2) {
+          splitAt = text.lastIndexOf(" ", maxLength);
+        }
+  
+        if (splitAt < maxLength / 2) {
+          splitAt = maxLength;
+        }
+  
+        result.push(text.slice(0, splitAt).trim());
+        text = text.slice(splitAt).trim();
+      }
+  
+      if (text) {
+        result.push(text);
+      }
+  
+      return result;
+    }
+  
+    function speakNext(activeSession) {
+      if (activeSession !== session) return;
+  
+      if (currentChunk >= chunks.length) {
+        status.textContent = "Finished reading the page.";
+        updateControls("finished");
+        return;
+      }
+  
+      const utterance = new SpeechSynthesisUtterance(
+        chunks[currentChunk]
+      );
+  
+      utterance.lang = document.documentElement.lang || "en-GB";
+      utterance.rate = 1;
+  
+      utterance.onend = () => {
+        if (activeSession !== session) return;
+  
+        currentChunk++;
+        speakNext(activeSession);
+      };
+  
+      utterance.onerror = event => {
+        if (activeSession !== session) return;
+  
+        if (event.error === "canceled" ||
+            event.error === "interrupted") {
+          return;
+        }
+  
+        status.textContent = "There was a problem reading the page.";
+        updateControls("finished");
+      };
+  
+      speech.speak(utterance);
+    }
+  
+    startButton.addEventListener("click", () => {
+      const text = getPageText();
+  
+      if (!text) {
+        status.textContent = "There is no page content to read.";
+        return;
+      }
+  
+      session++;
+      speech.cancel();
+  
+      chunks = splitText(text);
+      currentChunk = 0;
+  
+      status.textContent = "Reading the page aloud.";
+      updateControls("playing");
+  
+      speakNext(session);
+    });
+  
+    pauseButton.addEventListener("click", () => {
+      speech.pause();
+  
+      status.textContent = "Reading paused.";
+      updateControls("paused");
+    });
+  
+    resumeButton.addEventListener("click", () => {
+      speech.resume();
+  
+      status.textContent = "Reading resumed.";
+      updateControls("playing");
+    });
+  
+    stopButton.addEventListener("click", () => {
+      session++;
+      speech.cancel();
+  
+      currentChunk = 0;
+  
+      status.textContent = "Reading stopped.";
+      updateControls("stopped");
+    });
+  
+    updateControls("stopped");
+  })();
