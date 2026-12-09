@@ -8,7 +8,7 @@ Our platform brings together AI-powered career guidance, apprenticeship opportun
 
 To access our website, open PowerShell and enter the following commands:
 
-git clone YOUR_REPOSITORY_URL
+git clone https://github.com/LosChickenMan/ProApprentice
 
 cd ProApprentice
 
